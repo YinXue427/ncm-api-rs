@@ -4,7 +4,7 @@
 //! - 本机 / Docker：绑定端口跑常驻 HTTP 服务
 //! - Vercel：检测到 `AWS_LAMBDA_RUNTIME_API` 时，改走 `VercelLayer` 桥接成 serverless 函数
 //!
-//! 合并成一个入口的原因是：Vercel 的 Rust 构建会把 `src/main.rs` 直接认成函数路由
+//! 说明：Vercel 只把 `api/` 下的文件识别为函数（路由 `/api/index`），所以入口放在这里；
 //! （路由名 `/src/main`），原先独立的 `api/index.rs` 根本不会被使用。
 
 use ncm_api_rs::config::Config;

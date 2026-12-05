@@ -6,13 +6,12 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/src/main"
+      "destination": "/api/index"
     }
   ],
   "functions": {
-    "src/main.rs": {
-      "maxDuration": 60,
-      "memory": 1024
+    "api/index.rs": {
+      "maxDuration": 60
     }
   }
 }

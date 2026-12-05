@@ -8,14 +8,10 @@ license = "MIT"
 [lib]
 path = "src/lib.rs"
 
-# 两个可执行目标：常驻服务 + Vercel 函数
+# 单一可执行目标：同一份二进制既跑常驻服务，也跑 Vercel 函数
 [[bin]]
 name = "ncm-api-rs"
 path = "src/main.rs"
-
-[[bin]]
-name = "index"
-path = "api/index.rs"
 
 [dependencies]
 axum = "0.8"

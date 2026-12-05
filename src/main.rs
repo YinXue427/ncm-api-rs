@@ -1,6 +1,11 @@
-//! ncm-api-rs —— 常驻 HTTP 服务入口
+//! ncm-api-rs —— 统一入口
 //!
-//! 本机 / Docker 跑用这个；部署到 Vercel 时用的是 `api/index.rs`。
+//! 同一份二进制支持两种运行方式：
+//! - 本机 / Docker：绑定端口跑常驻 HTTP 服务
+//! - Vercel：检测到 `AWS_LAMBDA_RUNTIME_API` 时，改走 `VercelLayer` 桥接成 serverless 函数
+//!
+//! 合并成一个入口的原因是：Vercel 的 Rust 构建会把 `src/main.rs` 直接认成函数路由
+//! （路由名 `/src/main`），原先独立的 `api/index.rs` 根本不会被使用。
 
 use ncm_api_rs::config::Config;
 use ncm_api_rs::modules;
@@ -8,8 +13,41 @@ use ncm_api_rs::server;
 use ncm_api_rs::util::request::AppState;
 use std::net::SocketAddr;
 
+fn in_lambda() -> bool {
+    std::env::var("AWS_LAMBDA_RUNTIME_API").is_ok()
+}
+
 #[tokio::main]
 async fn main() {
+    if in_lambda() {
+        if let Err(err) = run_lambda().await {
+            eprintln!("lambda invocation failed: {err}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
+    run_server().await;
+}
+
+/// serverless 模式：把同一个 Router 交给 Vercel 运行时
+async fn run_lambda() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    use tower::ServiceBuilder;
+    use vercel_runtime::axum::VercelLayer;
+
+    let state = AppState::new(Config::from_env());
+    let router = server::build_router(state);
+
+    let app = ServiceBuilder::new()
+        .layer(VercelLayer::new())
+        .service(router);
+
+    vercel_runtime::run(app).await?;
+    Ok(())
+}
+
+/// 常驻模式：监听端口
+async fn run_server() {
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
         .with_env_filter(

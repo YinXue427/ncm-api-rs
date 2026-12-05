@@ -37,7 +37,7 @@ vercel --prod
 3. **Root Directory 选 `ncm-api-rs`**（仓库根就是它的话留空）
 4. Framework Preset 保持 `Other`，Build/Output 都不要填，直接 Deploy
 
-Vercel 会自己认出 `Cargo.toml` 和 `api/index.rs`，之后每次 push 自动发布。
+Vercel 会自己认出 `Cargo.toml` 和 `src/main.rs`（Lambda 模式下自动走 VercelLayer），之后每次 push 自动发布。
 
 ## 3. 配环境变量
 

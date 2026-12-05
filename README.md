@@ -35,7 +35,7 @@ docker run -p 3000:3000 ncm-api-rs
 
 ## 部署到 Vercel
 
-工程已经带好 Vercel 的 Rust runtime 配置（`api/index.rs` + `vercel.json` + `[[bin]]`），根目录直接 `vercel deploy` 即可，不需要改代码。
+工程已经带好 Vercel 的 Rust runtime 配置（`src/main.rs`（Lambda 模式下自动走 VercelLayer） + `vercel.json` + `[[bin]]`），根目录直接 `vercel deploy` 即可，不需要改代码。
 
 ```bash
 npm i -g vercel      # 只需一次
@@ -45,7 +45,7 @@ vercel               # 首次会问项目名/目录，然后构建
 vercel --prod        # 发到生产域名
 ```
 
-**原理**：Vercel 的 Rust runtime（Beta）把 `api/*.rs` 里声明的每个 `[[bin]]` 编译成一个函数。`api/index.rs` 用 `vercel_runtime::axum::VercelLayer` 把函数桥接成 axum 的 Router，`vercel.json` 再把 `/(.*)` 全部 rewrite 到 `/api/index`，所以路径、query、Cookie 原样透传，等于把整个服务塞进了一个函数。
+**原理**：Vercel 的 Rust runtime 把 `Cargo.toml` 里的 `[[bin]]` 编译成一个函数，路由名取源文件路径（即 `/src/main`）。`src/main.rs`（Lambda 模式下自动走 VercelLayer） 用 `vercel_runtime::axum::VercelLayer` 把函数桥接成 axum 的 Router，`vercel.json` 再把 `/(.*)` 全部 rewrite 到 `/src/main`，所以路径、query、Cookie 原样透传，等于把整个服务塞进了一个函数。
 
 必须配的环境变量（Vercel 项目 → Settings → Environment Variables）：
 

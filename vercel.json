@@ -8,5 +8,11 @@
       "source": "/(.*)",
       "destination": "/src/main"
     }
-  ]
+  ],
+  "functions": {
+    "src/main.rs": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  }
 }

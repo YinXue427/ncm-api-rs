@@ -19,6 +19,12 @@ fn in_lambda() -> bool {
 
 #[tokio::main]
 async fn main() {
+    eprintln!(
+        "[boot] mode={} lambda_env={}",
+        if in_lambda() { "lambda" } else { "server" },
+        std::env::var("AWS_LAMBDA_RUNTIME_API").is_ok()
+    );
+
     if in_lambda() {
         if let Err(err) = run_lambda().await {
             eprintln!("lambda invocation failed: {err}");
@@ -30,13 +36,38 @@ async fn main() {
     run_server().await;
 }
 
+/// 每个请求打一行日志，方便在 Vercel Logs 里看请求到底走到哪一步
+async fn log_request(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let method = req.method().clone();
+    let path = req.uri().path().to_string();
+    let started = std::time::Instant::now();
+    eprintln!("[req] {method} {path} -> start");
+    let res = next.run(req).await;
+    eprintln!(
+        "[req] {method} {path} <- {} in {}ms",
+        res.status(),
+        started.elapsed().as_millis()
+    );
+    res
+}
+
 /// serverless 模式：把同一个 Router 交给 Vercel 运行时
 async fn run_lambda() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     use tower::ServiceBuilder;
     use vercel_runtime::axum::VercelLayer;
 
+    eprintln!(
+        "[boot] lambda entry, port={:?}, region={:?}",
+        std::env::var("PORT").ok(),
+        std::env::var("VERCEL_REGION").ok()
+    );
+
     let state = AppState::new(Config::from_env());
-    let router = server::build_router(state);
+    let router = server::build_router(state).layer(axum::middleware::from_fn(log_request));
+    eprintln!("[boot] router ready");
 
     let app = ServiceBuilder::new()
         .layer(VercelLayer::new())

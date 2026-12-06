@@ -8,10 +8,5 @@
       "source": "/(.*)",
       "destination": "/api/index"
     }
-  ],
-  "functions": {
-    "api/index.rs": {
-      "maxDuration": 60
-    }
-  }
+  ]
 }

@@ -8,10 +8,10 @@ license = "MIT"
 [lib]
 path = "src/lib.rs"
 
-# Vercel 只识别 api/ 下的 handler，本地常驻服务也走同一个 bin
+# Vercel 的 Rust 构建器固定以 src/main.rs 为入口（bin 名随意）
 [[bin]]
-name = "index"
-path = "api/index.rs"
+name = "ncm-api-rs"
+path = "src/main.rs"
 
 [dependencies]
 axum = "0.8"

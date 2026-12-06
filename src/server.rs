@@ -28,11 +28,27 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/", any(index_page))
         .route("/docs", any(index_page))
+        .route("/__ping", any(ping))
+        .route("/health", any(ping))
         .fallback(any(dispatch))
         .with_state((state, table))
 }
 
 type SharedState = (Arc<AppState>, Arc<HashMap<&'static str, Route>>);
+
+async fn ping() -> Response {
+    let body = format!(
+        r#"{{"ok":true,"pid":{},"lambda":{},"region":"{}"}}"#,
+        std::process::id(),
+        std::env::var("AWS_LAMBDA_RUNTIME_API").is_ok(),
+        std::env::var("VERCEL_REGION").unwrap_or_default()
+    );
+    (
+        [(axum::http::header::CONTENT_TYPE, "application/json")],
+        body,
+    )
+        .into_response()
+}
 
 async fn index_page(State((state, table)): State<SharedState>) -> Response {
     let mut routes: Vec<&Route> = table.values().collect();

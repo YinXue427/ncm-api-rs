@@ -145,12 +145,21 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(config: Config) -> Arc<Self> {
-        let http = reqwest::Client::builder()
-            .dns_resolver(std::sync::Arc::new(PreferIpv4))
-            .timeout(std::time::Duration::from_secs(config.timeout_secs))
-            .user_agent(UA_IPHONE)
-            .build()
-            .expect("build reqwest client");
+        // 自定义解析器只为解决容器内 DNS 只返回 IPv6 的问题；Vercel 的 network 里可能反而卡住，
+        // 因此 serverless 环境下用系统默认解析器。
+        let in_lambda = std::env::var("AWS_LAMBDA_RUNTIME_API").is_ok();
+        let mut builder = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(5))
+            .timeout(std::time::Duration::from_secs(if in_lambda {
+                config.timeout_secs.min(8)
+            } else {
+                config.timeout_secs
+            }))
+            .user_agent(UA_IPHONE);
+        if !in_lambda {
+            builder = builder.dns_resolver(std::sync::Arc::new(PreferIpv4));
+        }
+        let http = builder.build().expect("build reqwest client");
         Arc::new(Self {
             http,
             config,

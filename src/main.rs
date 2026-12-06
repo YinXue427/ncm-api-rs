@@ -59,6 +59,14 @@ async fn run_lambda() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     use tower::ServiceBuilder;
     use vercel_runtime::axum::VercelLayer;
 
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "ncm_api_rs=info,info".into()),
+        )
+        .with_writer(std::io::stderr)
+        .try_init();
+
     eprintln!(
         "[boot] lambda entry, port={:?}, region={:?}",
         std::env::var("PORT").ok(),

@@ -1,0 +1,11 @@
+target
+.git
+.vercelignore
+vercel.json
+deploy.sh
+deploy.ps1
+*.zip
+*.md
+!README.md
+.env
+*.log
